@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "WhatsApp Web PDF Print",
+  "version": "2.1.0",
+  "description": "Adds a Print button (and Ctrl+P) to WhatsApp Web's PDF viewer. Prints without downloading.",
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["lib/pdf.min.js", "lib/pdf.worker.min.js", "render.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

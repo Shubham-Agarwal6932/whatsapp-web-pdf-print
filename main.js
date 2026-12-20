@@ -83,7 +83,39 @@
     return true;
   }
 
-  const PRINTER_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>';
+  const PRINTER_PATH = 'M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z';
+
+  // Built with DOM calls, not innerHTML: WhatsApp Web enforces Trusted Types,
+  // which makes `el.innerHTML = '<svg…>'` throw, so the icon never appeared.
+  function printerIcon(color) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '24');
+    svg.setAttribute('height', '24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'display:block;width:24px;height:24px;flex:none;pointer-events:none';
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', PRINTER_PATH);
+    path.setAttribute('fill', color || 'currentColor');
+    svg.appendChild(path);
+    return svg;
+  }
+
+  // The colour WhatsApp gives its own Download icon (light or dark theme).
+  // Read the computed fill of the icon's <path> (resolves currentColor); the
+  // outer <svg> element itself reports the default black.
+  function iconColor(dl) {
+    const usable = (c) => c && c !== 'none' && !/^url\(/.test(c) &&
+      !/transparent|rgba\(\d+,\s*\d+,\s*\d+,\s*0\)/.test(c);
+    const path = dl.querySelector('path');
+    if (path) {
+      const f = getComputedStyle(path).fill;
+      if (usable(f)) return f;
+    }
+    const c = getComputedStyle(dl).color;
+    return usable(c) ? c : '#8696a0';
+  }
 
   function ensureButton() {
     const dl = viewerDownloadButton();
@@ -97,7 +129,9 @@
     btn.title = 'Print (Ctrl+P)';
     btn.setAttribute('aria-label', 'Print');
     btn.className = dl.className;
-    btn.innerHTML = PRINTER_SVG;
+    btn.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;' +
+      'min-width:24px;min-height:24px;background:transparent;border:0;cursor:pointer';
+    btn.appendChild(printerIcon(iconColor(dl)));
     btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); startPrint(); });
     const wrap = document.createElement('div');
     wrap.className = item === dl ? '' : item.className;
